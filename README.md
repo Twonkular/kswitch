@@ -105,3 +105,7 @@ Feel free to open issues or submit pull requests. I will look at them if/when I 
 ## Existing solutions
 
 Take a look at [koi](https://github.com/baduhai/Koi) and [YinYang](https://github.com/oskarsh/Yin-Yang). These do similar things, but there is no way to create a keyboard shortcut in Koi, and YinYang feels slow. Neither offer theme switching on active Konsole sessions.
+
+## Declaration of AI Assistance
+
+The vast majority of the code in this repository is human written. Claude AI was used at the later stages to add a couple of additional features and to abstract some shared functionality.
