@@ -56,11 +56,19 @@ mod tests {
         let config = Config::default();
 
         let current = get_current_cursor_theme().expect("Failed to get current cursor theme");
+        let light = config
+            .light
+            .cursor_theme
+            .expect("light.cursor_theme should be set");
+        let dark = config
+            .dark
+            .cursor_theme
+            .expect("dark.cursor_theme should be set");
 
-        let out = if current == config.light.cursor_theme {
-            set(&config.dark.cursor_theme)
+        let out = if current == light {
+            set(&dark)
         } else {
-            set(&config.light.cursor_theme)
+            set(&light)
         };
 
         assert!(out.is_ok());

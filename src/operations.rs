@@ -23,42 +23,55 @@ pub fn set(theme: &Theme, config: &Config) {
     let color_scheme = style.color_scheme.clone();
     let cursor_theme = style.cursor_theme.clone();
 
-    log::debug!(
-        "Applying theme settings: desktop_theme={}, color_scheme={}, cursor_theme={}",
-        global_theme,
-        color_scheme,
-        cursor_theme
-    );
-
     // Barrier for synchronizing thread start
     let barrier = Arc::new(Barrier::new(5)); // 4 worker threads + main
 
     let barrier1 = Arc::clone(&barrier);
     let theme_handle = thread::spawn(move || {
         barrier1.wait(); // Wait until all threads are ready
-        log::debug!("Applying desktop theme: {}", global_theme);
-        let _ = global_theme::set(&global_theme);
+        match &global_theme {
+            Some(name) => {
+                log::debug!("Applying desktop theme: {}", name);
+                let _ = global_theme::set(name);
+            }
+            None => log::debug!("desktop_theme not configured for this style; skipping"),
+        }
     });
 
     let barrier2 = Arc::clone(&barrier);
     let wallpaper_handle = thread::spawn(move || {
         barrier2.wait(); // Wait until all threads are ready
-        log::debug!("Applying wallpaper: {}", wallpaper.to_string_lossy());
-        let _ = wallpaper::set(&wallpaper);
+        match &wallpaper {
+            Some(path) => {
+                log::debug!("Applying wallpaper: {}", path.to_string_lossy());
+                let _ = wallpaper::set(path);
+            }
+            None => log::debug!("wallpaper not configured for this style; skipping"),
+        }
     });
 
     let barrier3 = Arc::clone(&barrier);
     let color_scheme_handle = thread::spawn(move || {
         barrier3.wait(); // Wait until all threads are ready
-        log::debug!("Applying color scheme: {}", color_scheme);
-        let _ = color_scheme::set(&color_scheme);
+        match &color_scheme {
+            Some(name) => {
+                log::debug!("Applying color scheme: {}", name);
+                let _ = color_scheme::set(name);
+            }
+            None => log::debug!("color_scheme not configured for this style; skipping"),
+        }
     });
 
     let barrier4 = Arc::clone(&barrier);
     let cursor_theme_handle = thread::spawn(move || {
         barrier4.wait(); // Wait until all threads are ready
-        log::debug!("Applying cursor theme: {}", cursor_theme);
-        let _ = cursor::set(&cursor_theme);
+        match &cursor_theme {
+            Some(name) => {
+                log::debug!("Applying cursor theme: {}", name);
+                let _ = cursor::set(name);
+            }
+            None => log::debug!("cursor_theme not configured for this style; skipping"),
+        }
     });
 
     barrier.wait(); // Let the threads go at the same time

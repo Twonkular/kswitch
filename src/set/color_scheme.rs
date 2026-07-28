@@ -56,11 +56,19 @@ mod tests {
         let config = Config::default();
 
         let current = get_current_color_scheme().expect("Failed to get current wallpaper");
+        let light = config
+            .light
+            .color_scheme
+            .expect("light.color_scheme should be set");
+        let dark = config
+            .dark
+            .color_scheme
+            .expect("dark.color_scheme should be set");
 
-        let out = if current == config.light.color_scheme {
-            set(&config.dark.color_scheme)
+        let out = if current == light {
+            set(&dark)
         } else {
-            set(&config.light.color_scheme)
+            set(&light)
         };
 
         assert!(out.is_ok());
