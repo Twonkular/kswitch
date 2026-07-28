@@ -6,21 +6,22 @@ A simple command line tool for light/dark theme switching in KDE Plasma.
 
 ## Features
 
-- Command line interface to set or toggle theme
+- Simple command line interface to set or toggle theme
 - Easy to configure a keyboard shortcut — just make a keyboard shortcut for `kswitch toggle`
 - Configurable through a simple config file (`~/.config/kswitch/config.toml` by default)
 - Switches KDE Plasma's global theme, color scheme, wallpaper, and cursor theme
-- Switches Konsole default theme and also updates theme for all open Konsole instances
+- Switches Konsole theme and also updates theme for all open Konsole instances, their tabs and future tabs in open windows.
 - Time-based default theme, with current state tracked between runs
 - Support for user-defined scripts to run on switch (`~/.config/kswitch/light/`, `~/.config/kswitch/dark/`)
-- Synchronous, multithreaded design for smoother transitions
+- Synchronous, multithreaded design for smooth transitions
 
 ## Installation Instructions
 
 ### Dependencies
 
 - KDE Plasma (tested on 6.3.5)
-- `dbus` and `qdbus` for interfacing with KDE components
+- A running D-Bus session bus (standard on any Plasma session)
+- `kde-cli-tools` (provides `plasma-apply-desktoptheme`, `plasma-apply-colorscheme`, `plasma-apply-cursortheme`)
 - Rust (for building from source)
 - `cargo` for installation
 
@@ -33,7 +34,7 @@ cargo install kswitch
 ### From Source
 
 ```sh
-git clone https://github.com/yourusername/kswitch
+git clone https://github.com/Twonkular/kswitch
 cd kswitch
 cargo install --path .
 ```
@@ -49,7 +50,7 @@ kswitch config edit    # Open config in your default editor
 
 ## Configuration
 
-`kswitch` uses a simple TOML config file located at:
+`kswitch` uses a simple TOML config file located at the system default location:
 
 ```sh
 ~/.config/kswitch/config.toml
@@ -75,6 +76,8 @@ Recommended shortcut command:
 sh -c "kswitch toggle"
 ```
 
+(execution in an interactive shell like this prevents and issues with kswitch not being in the PATH)
+
 ## Warnings
 
 - Currently tested only on **KDE Plasma 6.3.5** (Manjaro Linux).
@@ -85,13 +88,9 @@ sh -c "kswitch toggle"
 
 - [ ] Kvantum engine theme switching (for Qt apps)
 - [ ] Interactive configuration tool
-- [ ] Improve speed of synchronous switching
-- [ ] Prioritize visible windows during theme switch
 - [ ] Implement timed changes via `systemctl` and `systemd` timers
-- [ ] Create custom wallpaper plugin using QML/Plasmoid for transition effects
-- [ ] Allow disabling individual features (e.g., don't change wallpaper)
-- [ ] Replace binary dependencies with full D-Bus control
-- [ ] Automatic scheduling based on user config
+- [ ] Replace binary dependencies with full D-Bus control where possible.
+- [ ] Automatic scheduling based on user config settings
 - [ ] Sunrise/sunset-based scheduling using [`sunrise`](https://crates.io/crates/sunrise)
 - [ ] Support for other terminal emulators.
 
@@ -101,7 +100,7 @@ MIT License. See `LICENSE` file for details.
 
 ## Contributions
 
-Feel free to open issues or submit pull requests. Cannot promise I will look at them. Did this for myself to help learn Rust.
+Feel free to open issues or submit pull requests. I will look at them if/when I have time.
 
 ## Existing solutions
 
