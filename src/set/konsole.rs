@@ -44,31 +44,81 @@ fn set_default_profile(profile: &str, config: &Config) -> Result<(), Box<dyn Err
     Ok(())
 }
 
-// Konsole exposes each open tab as a child node under /Sessions (e.g. /Sessions/1,
-// /Sessions/2, ...), one per tab in the window. We introspect that node to discover
-// every tab rather than assuming a single "/Sessions/1", since a window can have many tabs.
-fn get_tab_object_paths(
+// Konsole exposes each open tab/window as a child node under /Sessions or /Windows
+// (e.g. /Sessions/1, /Sessions/2, ...), one per item. We introspect the parent node
+// to discover every child rather than assuming a single "/Sessions/1" or "/Windows/1",
+// since a Konsole process can have many tabs and, in single-instance mode, many windows.
+fn get_child_object_paths(
     connection: &Connection,
     service_name: &str,
+    parent_path: &str,
 ) -> Result<Vec<String>, Box<dyn Error>> {
     let proxy = zbus::blocking::fdo::IntrospectableProxy::builder(connection)
         .destination(service_name)?
-        .path("/Sessions")?
+        .path(parent_path)?
         .build()?;
 
     let xml = proxy.introspect()?;
 
-    let tab_paths = xml
+    let child_paths = xml
         .lines()
         .filter_map(|line| {
             let line = line.trim();
             line.strip_prefix("<node name=\"")
                 .and_then(|rest| rest.split('"').next())
         })
-        .map(|name| format!("/Sessions/{}", name))
+        .map(|name| format!("{}/{}", parent_path, name))
         .collect();
 
-    Ok(tab_paths)
+    Ok(child_paths)
+}
+
+// Calls a D-Bus method on every given object path independently, logging the
+// outcome of each so that one failure (e.g. a stale tab) doesn't prevent the
+// others from being updated.
+fn call_on_paths<F>(
+    connection: &Connection,
+    service_name: &str,
+    object_paths: &[String],
+    interface: &str,
+    description: &str,
+    session_id: &String,
+    call: F,
+) where
+    F: Fn(&Proxy) -> Result<(), Box<dyn Error>>,
+{
+    for object_path in object_paths.iter() {
+        log::debug!(
+            "Setting Konsole {} {} (session {})",
+            description,
+            object_path,
+            session_id
+        );
+
+        let result = Proxy::new(connection, service_name, object_path.as_str(), interface)
+            .map_err(|e| Box::new(e) as Box<dyn Error>)
+            .and_then(|proxy| call(&proxy));
+
+        match result {
+            Ok(_) => {
+                log::info!(
+                    "Konsole {} {} (session {}) updated successfully",
+                    description,
+                    object_path,
+                    session_id
+                );
+            }
+            Err(e) => {
+                log::warn!(
+                    "Failed to update Konsole {} {} (session {}): {}",
+                    description,
+                    object_path,
+                    session_id,
+                    e
+                );
+            }
+        }
+    }
 }
 
 fn set_session_theme(session_id: &String, profile: &str) -> Result<(), Box<dyn Error>> {
@@ -78,48 +128,38 @@ fn set_session_theme(session_id: &String, profile: &str) -> Result<(), Box<dyn E
     // Compose the D-Bus destination
     let service_name = format!("{}", session_id);
 
-    let tab_paths = get_tab_object_paths(&connection, &service_name)?;
-
-    for object_path in tab_paths.iter() {
-        log::debug!(
-            "Setting Konsole tab {} (session {}) profile to: {}",
-            object_path,
-            session_id,
-            profile
-        );
-
-        // Each tab is updated independently so that one tab's failure
-        // (e.g. a stale session) doesn't prevent the others from updating.
-        let result: Result<(), Box<dyn Error>> = (|| {
-            let proxy = Proxy::new(
-                &connection,
-                service_name.as_str(),
-                object_path.as_str(),
-                "org.kde.konsole.Session",
-            )?;
+    // Update every open tab so already-visible terminals reflect the new theme.
+    let tab_paths = get_child_object_paths(&connection, &service_name, "/Sessions")?;
+    call_on_paths(
+        &connection,
+        &service_name,
+        &tab_paths,
+        "org.kde.konsole.Session",
+        "tab",
+        session_id,
+        |proxy| {
             proxy.call_method("setProfile", &profile)?;
             Ok(())
-        })();
+        },
+    );
 
-        match result {
-            Ok(_) => {
-                log::info!(
-                    "Konsole tab {} (session {}) profile set to: {}",
-                    object_path,
-                    session_id,
-                    profile
-                );
-            }
-            Err(e) => {
-                log::warn!(
-                    "Failed to update Konsole tab {} (session {}): {}",
-                    object_path,
-                    session_id,
-                    e
-                );
-            }
-        }
-    }
+    // Also update each window's default profile. Konsole reads konsolerc's
+    // DefaultProfile once, at startup, and caches it in memory from then on, so
+    // without this, any new tab opened later in an already-running window would
+    // keep using whichever theme was active when that window was first launched.
+    let window_paths = get_child_object_paths(&connection, &service_name, "/Windows")?;
+    call_on_paths(
+        &connection,
+        &service_name,
+        &window_paths,
+        "org.kde.konsole.Window",
+        "window default profile",
+        session_id,
+        |proxy| {
+            proxy.call_method("setDefaultProfile", &profile)?;
+            Ok(())
+        },
+    );
 
     Ok(())
 }

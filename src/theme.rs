@@ -1,5 +1,6 @@
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
+use std::fmt;
 use std::path::PathBuf;
 use std::str::FromStr;
 
@@ -12,11 +13,11 @@ pub enum Theme {
     Dark,
 }
 
-impl ToString for Theme {
-    fn to_string(&self) -> String {
+impl fmt::Display for Theme {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Theme::Light => "light".to_string(),
-            Theme::Dark => "dark".to_string(),
+            Theme::Light => write!(f, "light"),
+            Theme::Dark => write!(f, "dark"),
         }
     }
 }

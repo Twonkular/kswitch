@@ -57,7 +57,7 @@ fn main() {
 
             match cli.command {
                 Commands::Set { theme } => {
-                    log::info!("Setting theme to {}", theme.to_string());
+                    log::info!("Setting theme to {}", theme);
                     match theme {
                         Theme::Light => {
                             set(&theme, &config);

@@ -42,10 +42,7 @@ pub fn set(wallpaper: &PathBuf) -> Result<Output, Error> {
         }
         Err(e) => {
             log::error!("Failed to apply wallpaper via D-Bus: {}", e);
-            Err(Error::new(
-                std::io::ErrorKind::Other,
-                format!("D-Bus error: {e}"),
-            ))
+            Err(Error::other(format!("D-Bus error: {e}")))
         }
     }
 }

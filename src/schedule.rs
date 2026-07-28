@@ -58,7 +58,7 @@ impl Schedule {
         log::debug!(
             "Schedule lookup at {}: theme = {}",
             time.format("%H:%M:%S"),
-            result.to_string()
+            result
         );
 
         result

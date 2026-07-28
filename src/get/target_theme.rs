@@ -11,7 +11,7 @@ fn get_theme_from_schedule(config: &Config) -> Theme {
         time.format("%H:%M:%S")
     );
     let theme = config.schedule.theme_from_time(&time);
-    log::debug!("Schedule-based theme: {}", theme.to_string());
+    log::debug!("Schedule-based theme: {}", theme);
     theme
 }
 
@@ -26,7 +26,7 @@ pub fn get(config: &Config) -> Theme {
                 Ok(state) => {
                     log::debug!(
                         "Current theme from state file: {}",
-                        state.current_theme.to_string()
+                        state.current_theme
                     );
                     // Return the opposite theme for toggle
                     let target = match state.current_theme {
@@ -35,8 +35,8 @@ pub fn get(config: &Config) -> Theme {
                     };
                     log::debug!(
                         "Current theme: {}, target theme: {}",
-                        state.current_theme.to_string(),
-                        target.to_string()
+                        state.current_theme,
+                        target
                     );
                     target
                 }
