@@ -31,18 +31,22 @@ impl Default for Config {
         let path = dirs::config_dir().unwrap().join("kswitch/config.toml");
 
         let light_style = Style {
-            wallpaper: PathBuf::from("/usr/share/wallpapers/Bamboo/contents/images/5120x2880.png"),
-            color_scheme: String::from("BreathLight"),
-            desktop_theme: String::from("breath"),
-            terminal_profile: String::from("light"),
+            wallpaper: Some(PathBuf::from(
+                "/usr/share/wallpapers/Bamboo/contents/images/5120x2880.png",
+            )),
+            color_scheme: Some(String::from("BreathLight")),
+            desktop_theme: Some(String::from("breath")),
+            terminal_profile: Some(String::from("light")),
+            cursor_theme: Some(String::from("breeze_cursors")),
         };
         let dark_style = Style {
-            wallpaper: PathBuf::from(
+            wallpaper: Some(PathBuf::from(
                 "/usr/share/wallpapers/Bamboo at Night/contents/images/5120x2880.png",
-            ),
-            color_scheme: String::from("BreathDark"),
-            desktop_theme: String::from("breath-dark"),
-            terminal_profile: String::from("dark"),
+            )),
+            color_scheme: Some(String::from("BreathDark")),
+            desktop_theme: Some(String::from("breath-dark")),
+            terminal_profile: Some(String::from("dark")),
+            cursor_theme: Some(String::from("breeze_cursors")),
         };
         let schedule = Schedule::default();
         Config {
@@ -166,18 +170,22 @@ mod tests {
     #[test]
     fn test_create_and_load_config() {
         let light_style = Style {
-            wallpaper: PathBuf::from("/usr/share/wallpapers/Bamboo/contents/images/5120x2880.png"),
-            color_scheme: String::from("BreathLight"),
-            desktop_theme: String::from("breath"),
-            terminal_profile: String::from("light"),
+            wallpaper: Some(PathBuf::from(
+                "/usr/share/wallpapers/Bamboo/contents/images/5120x2880.png",
+            )),
+            color_scheme: Some(String::from("BreathLight")),
+            desktop_theme: Some(String::from("breath")),
+            terminal_profile: Some(String::from("light")),
+            cursor_theme: Some(String::from("breeze_cursors")),
         };
         let dark_style = Style {
-            wallpaper: PathBuf::from(
+            wallpaper: Some(PathBuf::from(
                 "/usr/share/wallpapers/Bamboo at Night/contents/images/5120x2880.png",
-            ),
-            color_scheme: String::from("BreathDark"),
-            desktop_theme: String::from("breath-dark"),
-            terminal_profile: String::from("light"),
+            )),
+            color_scheme: Some(String::from("BreathDark")),
+            desktop_theme: Some(String::from("breath-dark")),
+            terminal_profile: Some(String::from("light")),
+            cursor_theme: Some(String::from("breeze_cursors")),
         };
         let conf = Config {
             path: temp_dir().join("test_config.toml"),
@@ -196,10 +204,44 @@ mod tests {
         let _ = conf.save();
 
         let loaded = Config::load(&conf.path).unwrap();
-        assert!(loaded.light.color_scheme == String::from("BreathLight"));
-        assert!(loaded.dark.color_scheme == String::from("BreathDark"));
+        assert!(loaded.light.color_scheme == Some(String::from("BreathLight")));
+        assert!(loaded.dark.color_scheme == Some(String::from("BreathDark")));
         assert!(loaded.konsolerc.is_file());
 
         let _ = remove_file(loaded.path);
+    }
+
+    #[test]
+    fn test_load_config_with_missing_style_field() {
+        // Simulates an older config.toml written before the `cursor_theme`
+        // field existed: it should still load instead of failing to parse.
+        let toml_string = r#"
+konsolerc = "/tmp/konsolerc"
+
+[light]
+wallpaper = "/usr/share/wallpapers/Bamboo/contents/images/5120x2880.png"
+color_scheme = "BreathLight"
+desktop_theme = "breath"
+terminal_profile = "light"
+
+[dark]
+wallpaper = "/usr/share/wallpapers/Bamboo at Night/contents/images/5120x2880.png"
+color_scheme = "BreathDark"
+desktop_theme = "breath-dark"
+terminal_profile = "dark"
+
+[schedule]
+windows = []
+"#;
+
+        let path = temp_dir().join("test_config_missing_field.toml");
+        fs::write(&path, toml_string).unwrap();
+
+        let loaded = Config::load(&path).expect("Config with a missing field should still load");
+        assert_eq!(loaded.light.cursor_theme, None);
+        assert_eq!(loaded.dark.cursor_theme, None);
+        assert_eq!(loaded.light.color_scheme, Some(String::from("BreathLight")));
+
+        let _ = remove_file(&path);
     }
 }

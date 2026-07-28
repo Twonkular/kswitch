@@ -10,6 +10,7 @@ A simple command line tool for light/dark theme switching in KDE Plasma.
 - Easy to configure a keyboard shortcut — just make a keyboard shortcut for `kswitch toggle`
 - Configurable through a simple config file (`~/.config/kswitch/config.toml` by default)
 - Switches Konsole default theme and also updates theme for all open Konsole instances
+- Switches the mouse cursor theme
 - Synchronous, multithreaded design for smoother transitions
 
 ## Installation Instructions
@@ -84,7 +85,7 @@ sh -c "kswitch toggle"
         - [x] Set theme for existing terminal windows via D-Bus
     - [x] Color Scheme
     - [x] Wallpaper
-    - [ ] Cursor Theme
+    - [x] Cursor Theme
     - [ ] Kvantum engine theme (for Qt apps)
     - [x] Environment variable setting to track light/dark state
 - [x] Get

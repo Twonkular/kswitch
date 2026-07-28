@@ -33,10 +33,19 @@ impl FromStr for Theme {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, PartialEq)]
+/// A style's fields are all optional so that older config files (or configs
+/// hand-edited to drop a field) keep loading. A field left out of
+/// `config.toml` is simply not switched, rather than failing to parse.
+#[derive(Serialize, Deserialize, Debug, PartialEq, Default)]
 pub struct Style {
-    pub wallpaper: PathBuf,
-    pub color_scheme: String,
-    pub desktop_theme: String,
-    pub terminal_profile: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wallpaper: Option<PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub desktop_theme: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terminal_profile: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor_theme: Option<String>,
 }

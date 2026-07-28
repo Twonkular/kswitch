@@ -54,11 +54,19 @@ mod tests {
         let config = Config::default();
 
         let current = get_current_desktop_theme().expect("Failed to get current wallpaper");
+        let light = config
+            .light
+            .desktop_theme
+            .expect("light.desktop_theme should be set");
+        let dark = config
+            .dark
+            .desktop_theme
+            .expect("dark.desktop_theme should be set");
 
-        let out = if current == config.light.desktop_theme {
-            set(&config.dark.desktop_theme)
+        let out = if current == light {
+            set(&dark)
         } else {
-            set(&config.light.desktop_theme)
+            set(&light)
         };
 
         assert!(out.is_ok());
