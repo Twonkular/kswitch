@@ -9,8 +9,10 @@ A simple command line tool for light/dark theme switching in KDE Plasma.
 - Command line interface to set or toggle theme
 - Easy to configure a keyboard shortcut — just make a keyboard shortcut for `kswitch toggle`
 - Configurable through a simple config file (`~/.config/kswitch/config.toml` by default)
+- Switches KDE Plasma's global theme, color scheme, wallpaper, and cursor theme
 - Switches Konsole default theme and also updates theme for all open Konsole instances
-- Switches the mouse cursor theme
+- Time-based default theme, with current state tracked between runs
+- Support for user-defined scripts to run on switch (`~/.config/kswitch/light/`, `~/.config/kswitch/dark/`)
 - Synchronous, multithreaded design for smoother transitions
 
 ## Installation Instructions
@@ -79,41 +81,9 @@ sh -c "kswitch toggle"
 - Functionality may vary or break on other Plasma versions or KDE-based environments.
 - Use at your own risk and backup your theme settings.
 
-## Tasks
-
-- [x] CLI interface
-- [ ] Set
-    - [x] Global Theme
-    - [x] Terminal
-        - [x] Set default theme in `.config/konsolerc`
-        - [x] Set theme for existing terminal windows via D-Bus
-    - [x] Color Scheme
-    - [x] Wallpaper
-    - [x] Cursor Theme
-    - [ ] Kvantum engine theme (for Qt apps)
-    - [x] Environment variable setting to track light/dark state
-- [x] Get
-    - [x] Current state from environment variable
-    - [x] Default theme based on time and config
-- [x] Set Themes
-    - [x] Light
-    - [x] Dark
-- [x] Toggle
-- [x] Config
-    - [x] Config struct
-        - [x] Read from file
-        - [x] Save to file
-        - [x] Edit via default editor
-    - [x] Auto-create at default location
-- [x] Add support for user-defined scripts:
-    - `~/.config/kswitch/light/`
-    - `~/.config/kswitch/dark/`
-    - [x] create directories if empty
-    - [x] populate list of files to run on switch
-    - [x] execute files on switch
-
 ## Future Improvements
 
+- [ ] Kvantum engine theme switching (for Qt apps)
 - [ ] Interactive configuration tool
 - [ ] Improve speed of synchronous switching
 - [ ] Prioritize visible windows during theme switch
