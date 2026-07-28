@@ -59,6 +59,10 @@ It includes paths and names of your preferred themes, wallpapers, etc. The confi
 kswitch config edit
 ```
 
+Every field under `[light]`/`[dark]` (`wallpaper`, `color_scheme`, `desktop_theme`, `terminal_profile`, `cursor_theme`) is optional — if you remove one, `kswitch` simply leaves that aspect untouched when switching rather than failing to load.
+
+`terminal_profile` is the name of the Konsole profile to switch to (i.e. a profile you've created via Konsole's Settings → Manage Profiles, without the `.profile` suffix). The first time `kswitch` generates a config, it looks for existing profiles with "light" or "dark" in their name and uses those; if it can't find a match for one (or either), it falls back to whichever Konsole profile is currently active, so it never switches you to a nonexistent profile. Edit the config directly if you want to point light/dark at specific profiles.
+
 ## Configuring a keyboard shortcut
 
 You can create a custom keyboard shortcut in KDE System Settings to run `kswitch toggle`.

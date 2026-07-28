@@ -9,6 +9,7 @@ use std::process::Command;
 use std::{env, fs};
 use toml;
 
+use crate::get::terminal_profile;
 use crate::schedule::Schedule;
 use crate::theme::Style;
 
@@ -30,13 +31,25 @@ impl Default for Config {
     fn default() -> Self {
         let path = dirs::config_dir().unwrap().join("kswitch/config.toml");
 
+        let konsolerc = PathBuf::from(
+            dirs::config_dir()
+                .unwrap_or(PathBuf::from("~/.config"))
+                .join("konsolerc"),
+        );
+
+        // Prefer profiles named for the theme (e.g. "light"/"dark") if they
+        // exist; otherwise fall back to whichever Konsole profile is
+        // currently active for both, which leaves the profile unchanged
+        // until the user configures something more specific.
+        let (light_terminal_profile, dark_terminal_profile) = terminal_profile::get(&konsolerc);
+
         let light_style = Style {
             wallpaper: Some(PathBuf::from(
                 "/usr/share/wallpapers/Bamboo/contents/images/5120x2880.png",
             )),
             color_scheme: Some(String::from("BreathLight")),
             desktop_theme: Some(String::from("breath")),
-            terminal_profile: Some(String::from("light")),
+            terminal_profile: light_terminal_profile,
             cursor_theme: Some(String::from("breeze_cursors")),
         };
         let dark_style = Style {
@@ -45,7 +58,7 @@ impl Default for Config {
             )),
             color_scheme: Some(String::from("BreathDark")),
             desktop_theme: Some(String::from("breath-dark")),
-            terminal_profile: Some(String::from("dark")),
+            terminal_profile: dark_terminal_profile,
             cursor_theme: Some(String::from("breeze_cursors")),
         };
         let schedule = Schedule::default();
@@ -56,11 +69,7 @@ impl Default for Config {
             light: light_style,
             dark: dark_style,
             schedule: schedule,
-            konsolerc: PathBuf::from(
-                dirs::config_dir()
-                    .unwrap_or(PathBuf::from("~/.config"))
-                    .join("konsolerc"),
-            ),
+            konsolerc,
         }
     }
 }
@@ -184,7 +193,7 @@ mod tests {
             )),
             color_scheme: Some(String::from("BreathDark")),
             desktop_theme: Some(String::from("breath-dark")),
-            terminal_profile: Some(String::from("light")),
+            terminal_profile: Some(String::from("dark")),
             cursor_theme: Some(String::from("breeze_cursors")),
         };
         let conf = Config {
@@ -222,13 +231,11 @@ konsolerc = "/tmp/konsolerc"
 wallpaper = "/usr/share/wallpapers/Bamboo/contents/images/5120x2880.png"
 color_scheme = "BreathLight"
 desktop_theme = "breath"
-terminal_profile = "light"
 
 [dark]
 wallpaper = "/usr/share/wallpapers/Bamboo at Night/contents/images/5120x2880.png"
 color_scheme = "BreathDark"
 desktop_theme = "breath-dark"
-terminal_profile = "dark"
 
 [schedule]
 windows = []

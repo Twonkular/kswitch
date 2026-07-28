@@ -1,4 +1,5 @@
-use crate::{config::Config, theme::Theme};
+use crate::config::Config;
+use crate::theme::Theme;
 use log;
 use std::error::Error;
 use std::fs;
@@ -7,11 +8,8 @@ use std::result::Result;
 use zbus;
 use zbus::blocking::{Connection, Proxy};
 
-fn set_default_profile(theme: &Theme, config: &Config) -> Result<(), Box<dyn Error>> {
-    log::debug!(
-        "Setting default Konsole profile to: {}.profile",
-        theme.to_string()
-    );
+fn set_default_profile(profile: &str, config: &Config) -> Result<(), Box<dyn Error>> {
+    log::debug!("Setting default Konsole profile to: {}.profile", profile);
 
     // Read the file contents into a String
     let contents = fs::read_to_string(&config.konsolerc)?;
@@ -30,7 +28,7 @@ fn set_default_profile(theme: &Theme, config: &Config) -> Result<(), Box<dyn Err
 
         // Update the DefaultProfile key if in the right section
         if in_desktop_entry && trimmed.starts_with("DefaultProfile=") {
-            output.push(format!("DefaultProfile={}.profile", theme.to_string()).to_string());
+            output.push(format!("DefaultProfile={}.profile", profile).to_string());
         } else {
             output.push(line.to_string());
         }
@@ -42,18 +40,15 @@ fn set_default_profile(theme: &Theme, config: &Config) -> Result<(), Box<dyn Err
         writeln!(file, "{}", line)?;
     }
 
-    log::info!(
-        "Default Konsole profile updated to: {}.profile",
-        theme.to_string()
-    );
+    log::info!("Default Konsole profile updated to: {}.profile", profile);
     Ok(())
 }
 
-fn set_session_theme(session_id: &String, theme: &Theme) -> Result<(), Box<dyn Error>> {
+fn set_session_theme(session_id: &String, profile: &str) -> Result<(), Box<dyn Error>> {
     log::debug!(
         "Setting Konsole session {} profile to: {}",
         session_id,
-        theme.to_string()
+        profile
     );
 
     // Connect to the session bus
@@ -72,13 +67,9 @@ fn set_session_theme(session_id: &String, theme: &Theme) -> Result<(), Box<dyn E
     )?;
 
     // Call the setProfile method
-    proxy.call_method("setProfile", &theme.to_string())?;
+    proxy.call_method("setProfile", &profile)?;
 
-    log::info!(
-        "Konsole session {} profile set to: {}",
-        session_id,
-        theme.to_string()
-    );
+    log::info!("Konsole session {} profile set to: {}", session_id, profile);
     Ok(())
 }
 
@@ -106,10 +97,23 @@ fn get_session_ids() -> zbus::Result<Vec<String>> {
 }
 
 pub fn set(theme: &Theme, config: &Config) {
-    log::info!("Configuring Konsole theme to: {}", theme.to_string());
+    let style = match theme {
+        Theme::Dark => &config.dark,
+        Theme::Light => &config.light,
+    };
+
+    let profile = match &style.terminal_profile {
+        Some(profile) => profile,
+        None => {
+            log::debug!("terminal_profile not configured for this style; skipping Konsole switch");
+            return;
+        }
+    };
+
+    log::info!("Configuring Konsole theme to profile: {}", profile);
 
     // Set the default profile in konsolerc
-    match set_default_profile(theme, config) {
+    match set_default_profile(profile, config) {
         Ok(_) => {
             log::debug!("Successfully updated konsolerc default profile");
         }
@@ -127,13 +131,13 @@ pub fn set(theme: &Theme, config: &Config) {
             }
 
             log::info!(
-                "Updating {} active Konsole session(s) to theme: {}",
+                "Updating {} active Konsole session(s) to profile: {}",
                 session_ids.len(),
-                theme.to_string()
+                profile
             );
 
             for session_id in session_ids.iter() {
-                match set_session_theme(session_id, theme) {
+                match set_session_theme(session_id, profile) {
                     Ok(_) => {
                         log::debug!("Session {} profile updated successfully", session_id);
                     }
