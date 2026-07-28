@@ -50,7 +50,7 @@ impl Default for Config {
             color_scheme: Some(String::from("BreathLight")),
             desktop_theme: Some(String::from("breath")),
             terminal_profile: light_terminal_profile,
-            cursor_theme: Some(String::from("breeze_cursors")),
+            cursor_theme: Some(String::from("Breeze_Light")),
         };
         let dark_style = Style {
             wallpaper: Some(PathBuf::from(
