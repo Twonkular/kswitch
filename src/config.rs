@@ -35,6 +35,7 @@ impl Default for Config {
             color_scheme: String::from("BreathLight"),
             desktop_theme: String::from("breath"),
             terminal_profile: String::from("light"),
+            cursor_theme: String::from("breeze_cursors"),
         };
         let dark_style = Style {
             wallpaper: PathBuf::from(
@@ -43,6 +44,7 @@ impl Default for Config {
             color_scheme: String::from("BreathDark"),
             desktop_theme: String::from("breath-dark"),
             terminal_profile: String::from("dark"),
+            cursor_theme: String::from("breeze_cursors"),
         };
         let schedule = Schedule::default();
         Config {
@@ -170,6 +172,7 @@ mod tests {
             color_scheme: String::from("BreathLight"),
             desktop_theme: String::from("breath"),
             terminal_profile: String::from("light"),
+            cursor_theme: String::from("breeze_cursors"),
         };
         let dark_style = Style {
             wallpaper: PathBuf::from(
@@ -178,6 +181,7 @@ mod tests {
             color_scheme: String::from("BreathDark"),
             desktop_theme: String::from("breath-dark"),
             terminal_profile: String::from("light"),
+            cursor_theme: String::from("breeze_cursors"),
         };
         let conf = Config {
             path: temp_dir().join("test_config.toml"),

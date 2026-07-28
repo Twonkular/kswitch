@@ -1,5 +1,5 @@
 use crate::config::Config;
-use crate::set::{color_scheme, global_theme, konsole, wallpaper};
+use crate::set::{color_scheme, cursor, global_theme, konsole, wallpaper};
 use crate::state::StateManager;
 use crate::theme::Theme;
 use std::process::Command;
@@ -21,15 +21,17 @@ pub fn set(theme: &Theme, config: &Config) {
     let global_theme = style.desktop_theme.clone();
     let wallpaper = style.wallpaper.clone();
     let color_scheme = style.color_scheme.clone();
+    let cursor_theme = style.cursor_theme.clone();
 
     log::debug!(
-        "Applying theme settings: desktop_theme={}, color_scheme={}",
+        "Applying theme settings: desktop_theme={}, color_scheme={}, cursor_theme={}",
         global_theme,
-        color_scheme
+        color_scheme,
+        cursor_theme
     );
 
     // Barrier for synchronizing thread start
-    let barrier = Arc::new(Barrier::new(4)); // 3 worker threads + main
+    let barrier = Arc::new(Barrier::new(5)); // 4 worker threads + main
 
     let barrier1 = Arc::clone(&barrier);
     let theme_handle = thread::spawn(move || {
@@ -52,12 +54,20 @@ pub fn set(theme: &Theme, config: &Config) {
         let _ = color_scheme::set(&color_scheme);
     });
 
+    let barrier4 = Arc::clone(&barrier);
+    let cursor_theme_handle = thread::spawn(move || {
+        barrier4.wait(); // Wait until all threads are ready
+        log::debug!("Applying cursor theme: {}", cursor_theme);
+        let _ = cursor::set(&cursor_theme);
+    });
+
     barrier.wait(); // Let the threads go at the same time
 
     // Wait for all threads to complete
     let _ = theme_handle.join();
     let _ = wallpaper_handle.join();
     let _ = color_scheme_handle.join();
+    let _ = cursor_theme_handle.join();
 
     // apply default theme to konsole
     // This does not need to be done in parallel as it is non-visual

@@ -39,4 +39,5 @@ pub struct Style {
     pub color_scheme: String,
     pub desktop_theme: String,
     pub terminal_profile: String,
+    pub cursor_theme: String,
 }
