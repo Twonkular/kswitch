@@ -25,7 +25,7 @@ impl StateManager {
     }
 
     pub fn save(&self, theme: &Theme) -> Result<(), Box<dyn Error>> {
-        log::debug!("Saving theme state: {}", theme.to_string());
+        log::debug!("Saving theme state: {}", theme);
 
         let state = ThemeState {
             current_theme: theme.clone(),
@@ -63,7 +63,7 @@ impl StateManager {
         log::info!(
             "Theme state loaded from {}: {}",
             self.state_path.to_string_lossy(),
-            state.current_theme.to_string()
+            state.current_theme
         );
 
         Ok(state)

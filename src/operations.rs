@@ -38,7 +38,7 @@ where
 }
 
 pub fn set(theme: &Theme, config: &Config) {
-    log::info!("Setting theme to {}", theme.to_string());
+    log::info!("Setting theme to {}", theme);
 
     let style = match theme {
         Theme::Dark => &config.dark,
@@ -83,11 +83,11 @@ pub fn set(theme: &Theme, config: &Config) {
 
     // apply default theme to konsole
     // This does not need to be done in parallel as it is non-visual
-    log::debug!("Applying Konsole profile for theme: {}", theme.to_string());
+    log::debug!("Applying Konsole profile for theme: {}", theme);
     konsole::set(&theme, &config);
 
     // Save the theme state to file
-    log::debug!("Saving theme state: {}", theme.to_string());
+    log::debug!("Saving theme state: {}", theme);
     match StateManager::new() {
         Ok(state_manager) => match state_manager.save(theme) {
             Ok(_) => {
@@ -105,7 +105,7 @@ pub fn set(theme: &Theme, config: &Config) {
     // Run user scripts for the theme
     run_theme_scripts(theme, config);
 
-    log::info!("Theme successfully set to {}", theme.to_string());
+    log::info!("Theme successfully set to {}", theme);
 }
 
 fn run_theme_scripts(theme: &Theme, config: &Config) {
@@ -116,7 +116,7 @@ fn run_theme_scripts(theme: &Theme, config: &Config) {
 
     log::debug!(
         "Looking for {} theme scripts in {}",
-        theme.to_string(),
+        theme,
         scripts_dir.to_string_lossy()
     );
 
@@ -195,7 +195,7 @@ pub fn toggle(config: &Config) {
         } else {
             "Dark"
         },
-        target_theme.to_string()
+        target_theme
     );
 
     // set to target theme
