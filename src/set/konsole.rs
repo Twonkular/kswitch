@@ -49,36 +49,83 @@ fn set_default_profile(theme: &Theme, config: &Config) -> Result<(), Box<dyn Err
     Ok(())
 }
 
-fn set_session_theme(session_id: &String, theme: &Theme) -> Result<(), Box<dyn Error>> {
-    log::debug!(
-        "Setting Konsole session {} profile to: {}",
-        session_id,
-        theme.to_string()
-    );
+// Konsole exposes each open tab as a child node under /Sessions (e.g. /Sessions/1,
+// /Sessions/2, ...), one per tab in the window. We introspect that node to discover
+// every tab rather than assuming a single "/Sessions/1", since a window can have many tabs.
+fn get_tab_object_paths(
+    connection: &Connection,
+    service_name: &str,
+) -> Result<Vec<String>, Box<dyn Error>> {
+    let proxy = zbus::blocking::fdo::IntrospectableProxy::builder(connection)
+        .destination(service_name)?
+        .path("/Sessions")?
+        .build()?;
 
+    let xml = proxy.introspect()?;
+
+    let tab_paths = xml
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            line.strip_prefix("<node name=\"")
+                .and_then(|rest| rest.split('"').next())
+        })
+        .map(|name| format!("/Sessions/{}", name))
+        .collect();
+
+    Ok(tab_paths)
+}
+
+fn set_session_theme(session_id: &String, theme: &Theme) -> Result<(), Box<dyn Error>> {
     // Connect to the session bus
     let connection = Connection::session()?;
 
-    // Compose the D-Bus destination and object path
+    // Compose the D-Bus destination
     let service_name = format!("{}", session_id);
-    let object_path = "/Sessions/1"; // Hardcoded like your qdbus example
 
-    // Create a proxy for the org.kde.konsole.Session interface
-    let proxy = Proxy::new(
-        &connection,
-        service_name.as_str(),
-        object_path,
-        "org.kde.konsole.Session",
-    )?;
+    let tab_paths = get_tab_object_paths(&connection, &service_name)?;
 
-    // Call the setProfile method
-    proxy.call_method("setProfile", &theme.to_string())?;
+    for object_path in tab_paths.iter() {
+        log::debug!(
+            "Setting Konsole tab {} (session {}) profile to: {}",
+            object_path,
+            session_id,
+            theme.to_string()
+        );
 
-    log::info!(
-        "Konsole session {} profile set to: {}",
-        session_id,
-        theme.to_string()
-    );
+        // Each tab is updated independently so that one tab's failure
+        // (e.g. a stale session) doesn't prevent the others from updating.
+        let result: Result<(), Box<dyn Error>> = (|| {
+            let proxy = Proxy::new(
+                &connection,
+                service_name.as_str(),
+                object_path.as_str(),
+                "org.kde.konsole.Session",
+            )?;
+            proxy.call_method("setProfile", &theme.to_string())?;
+            Ok(())
+        })();
+
+        match result {
+            Ok(_) => {
+                log::info!(
+                    "Konsole tab {} (session {}) profile set to: {}",
+                    object_path,
+                    session_id,
+                    theme.to_string()
+                );
+            }
+            Err(e) => {
+                log::warn!(
+                    "Failed to update Konsole tab {} (session {}): {}",
+                    object_path,
+                    session_id,
+                    e
+                );
+            }
+        }
+    }
+
     Ok(())
 }
 
